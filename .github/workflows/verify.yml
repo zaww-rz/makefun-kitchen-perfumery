@@ -1,0 +1,28 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Run entry and check the gate
+        run: |
+          python3 -P -s main.py
+          python3 - <<'EOF'
+          text = open("/output/entry.txt", encoding="utf-8").read()
+          assert text.strip(), "entry is blank"
+          assert 1 <= len(text) <= 800, f"entry is {len(text)} chars, gate is 1-800"
+          for note in ["blackcurrant", "pear", "iris", "jasmine",
+                       "orange blossom", "praline", "vanilla",
+                       "patchouli", "tonka"]:
+              assert note in text.lower(), f"missing public note: {note}"
+          assert "patch test" in text.lower(), "missing patch-test note"
+          print(f"OK: {len(text)} chars, all nine public notes present")
+          EOF
